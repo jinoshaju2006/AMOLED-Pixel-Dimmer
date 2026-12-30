@@ -83,7 +83,13 @@ class MeshView(context: Context) : View(context) {
                             if (((row + col) and 1) == 0) {
                                 canvas.drawRect(x, y, x + stepX * side, y + stepY * side, paint)
                             }
-                        } else canvas.drawRect(x, y, x + targetW, y + targetH, paint)
+                        } else {
+                            canvas.drawRect(x,y,x+stepX,y+stepY,paint)
+                            if (((row + col) and 1) == 0) {
+                                val hole = sqrt(2f * (1f-ratio))
+                                canvas.drawRect(x,y,x+stepX*hole,y+stepY*hole,clearPaint)
+                            }
+                        }
                     }
                     3 -> {
                         val corner = (orientation + row + col + 8) % 4
