@@ -59,7 +59,6 @@ class MeshView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
         val baseCell = max(2f, cellDp * density)
         val cell = if (pattern == 2) max(2f, baseCell * 0.5f) else baseCell
         val stepX = cell + hSpaceDp * density
