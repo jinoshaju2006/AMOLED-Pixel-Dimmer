@@ -45,6 +45,7 @@ class MeshView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
         val cell = max(2f, cellDp * density)
         val gapX = hSpaceDp * density
         val gapY = vSpaceDp * density
@@ -93,7 +94,6 @@ class MeshView(context: Context) : View(context) {
         }
         if (dimAlpha > 0) {
             paint.alpha = (dimAlpha * 255 / 100).coerceIn(0, 204)
-            canvas.drawColor(Color.BLACK, android.graphics.PorterDuff.Mode.SRC_OVER)
             // The combined mode's optional uniform layer is deliberately drawn separately.
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
             paint.alpha = 255
