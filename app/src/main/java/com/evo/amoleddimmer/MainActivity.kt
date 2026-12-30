@@ -66,6 +66,7 @@ class MainActivity : Activity() {
 
         section(page, "LIVE MESH PREVIEW")
         preview = MeshView(this)
+        preview.setBackgroundColor(0xff383838.toInt())
         preview.configure(prefs)
         page.addView(preview, LinearLayout.LayoutParams(-1, dp(118)).apply { topMargin=dp(8) })
         section(page, "BLACK PIXEL COVERAGE")
