@@ -26,9 +26,9 @@ public class DimmerService extends Service {
         shadeParams.gravity=Gravity.TOP|Gravity.START; shadeParams.alpha=0.35f; wm.addView(shade,shadeParams);
         panel=new LinearLayout(this); panel.setOrientation(1); panel.setPadding(dp(12),dp(8),dp(12),dp(8)); panel.setBackgroundColor(0xee17171d);
         TextView label=new TextView(this); label.setText("EVO DIMMER  •  DRAG TO MOVE"); label.setTextColor(0xffff626c); label.setTextSize(11); panel.addView(label);
-        SeekBar seek=new SeekBar(this); seek.setMax(85); seek.setProgress(35); panel.addView(seek);
+        SeekBar seek=new SeekBar(this); seek.setMax(95); seek.setProgress(50); panel.addView(seek);
         TextView actions=new TextView(this); actions.setText("HIDE PANEL       TURN OFF"); actions.setTextColor(Color.WHITE); actions.setGravity(Gravity.CENTER); actions.setPadding(0,dp(8),0,dp(4)); panel.addView(actions);
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){ public void onProgressChanged(SeekBar b,int p,boolean u){shadeParams.alpha=Math.max(0,Math.min(0.85f,p/100f)); wm.updateViewLayout(shade,shadeParams);} public void onStartTrackingTouch(SeekBar b){} public void onStopTrackingTouch(SeekBar b){} });
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){ public void onProgressChanged(SeekBar b,int p,boolean u){shadeParams.alpha=Math.max(0,Math.min(0.95f,p/100f)); wm.updateViewLayout(shade,shadeParams);} public void onStartTrackingTouch(SeekBar b){} public void onStopTrackingTouch(SeekBar b){} });
         actions.setOnClickListener(v->{ if(actions.getText().toString().startsWith("HIDE")) { panel.setVisibility(View.GONE); Toast.makeText(this,"Dimmer running. Reopen app to manage.",Toast.LENGTH_SHORT).show(); } else stopSelf(); });
         panelParams=new WindowManager.LayoutParams(dp(220),-2,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
         panelParams.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL; panelParams.y=dp(70);
