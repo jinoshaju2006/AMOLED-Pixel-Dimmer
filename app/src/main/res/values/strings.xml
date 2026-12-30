@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">EVO OLED DIMMER</string>
+    <string name="accessibility_description">Keeps the user-enabled black pixel mesh filter available across apps. Does not read screen content or collect accessibility data.</string>
+</resources>
