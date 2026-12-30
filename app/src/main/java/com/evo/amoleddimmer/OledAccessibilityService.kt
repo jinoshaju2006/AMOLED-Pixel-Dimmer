@@ -133,7 +133,8 @@ class OledAccessibilityService : AccessibilityService() {
             .setOngoing(active)
             .addAction(android.R.drawable.ic_media_previous, "−5%", actionPending(MeshCommandReceiver.ACTION_DOWN, 12))
             .addAction(android.R.drawable.ic_media_next, "+5%", actionPending(MeshCommandReceiver.ACTION_UP, 13))
-            .addAction(android.R.drawable.ic_media_pause, "Stop", actionPending(MeshCommandReceiver.ACTION_STOP, 11))\n            .apply { if (!active) addAction(android.R.drawable.ic_media_play, "Enable", actionPending(MeshCommandReceiver.ACTION_START, 14)) }
+            .addAction(android.R.drawable.ic_media_pause, "Stop", actionPending(MeshCommandReceiver.ACTION_STOP, 11))
+            .apply { if (!active) addAction(android.R.drawable.ic_media_play, "Enable", actionPending(MeshCommandReceiver.ACTION_START, 14)) }
             .build()
         manager.notify(41, notification)
     }
