@@ -6,7 +6,7 @@ object DimmerPrefs {
     const val FILE = "evo_oled_settings"
     const val ENABLED = "enabled"
     const val MODE = "mode"
-    const val PATTERN = "pattern"
+    const val PATTERN = "pattern"\n    const val ORIENTATION = "orientation"
     const val COVERAGE = "coverage"
     const val CELL = "cell"
     const val BLOCK = "block"
