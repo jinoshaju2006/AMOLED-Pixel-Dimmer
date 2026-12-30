@@ -106,6 +106,7 @@ class MainActivity : Activity() {
         addSpinner(page, "Mode", arrayOf("MODE A  •  BLACK MESH","MODE B  •  COMBINED MESH + DIM LAYER"), DimmerPrefs.MODE, 0)
         section(page, "MESH PATTERN")
         addSpinner(page, "Pattern", arrayOf("Square grid","Checkerboard","Fine pixel mesh","Diagonal mesh","Custom mesh"), DimmerPrefs.PATTERN, 0)
+        addSpinner(page, "Pattern orientation", arrayOf("Diagonal ↘","Diagonal ↙","Diagonal ↖","Diagonal ↗"), DimmerPrefs.ORIENTATION, 0)
         section(page, "PIXEL SHIFTING")
         addSpinner(page, "Shift interval", arrayOf("Disabled","Every 30 seconds","Every 1 minute","Every 5 minutes","Every 10 minutes"), DimmerPrefs.SHIFT_INTERVAL, 0,
             intArrayOf(0,30,60,300,600))
