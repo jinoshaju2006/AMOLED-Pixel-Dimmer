@@ -52,8 +52,10 @@ class MeshView(context: Context) : View(context) {
         val stepX = cell + gapX
         val stepY = cell + gapY
         val ratio = coverage / 100f
-        val nominal = if (blockDp > 0) blockDp * density else cell * sqrt(ratio)
-        val side = min(cell, nominal).coerceAtLeast(0.5f)
+        val targetW = stepX * sqrt(ratio)
+        val targetH = stepY * sqrt(ratio)
+        val customW = if (blockDp > 0) min(stepX, blockDp * density) else targetW
+        val customH = if (blockDp > 0) min(stepY, (stepX * stepY * ratio / max(0.5f, customW))) else targetH
 
         var y = -stepY + shiftY
         var row = -1
@@ -62,29 +64,44 @@ class MeshView(context: Context) : View(context) {
             var col = -1
             while (x < width + stepX) {
                 when (pattern) {
-                    1 -> { // checkerboard: selected cells are solid; the selected fraction tracks requested coverage.
-                        val selected = ((row + col) and 1) == 0
-                        if (selected && coverage <= 50) {
-                            val checkerSide = min(cell, cell * sqrt((ratio * 2f).coerceAtMost(1f)))
-                            canvas.drawRect(x, y, x + checkerSide, y + checkerSide, paint)
-                        } else if (coverage > 50) {
-                            val checkerSide = cell * sqrt(ratio)
-                            canvas.drawRect(x, y, x + checkerSide, y + checkerSide, paint)
+                    1 -> { // Alternating checker cells; cell-area math keeps the requested coverage.
+                        if (coverage <= 50) {
+                            val sideRatio = sqrt((ratio * 2f).coerceAtMost(1f))
+                            if (((row + col) and 1) == 0) {
+                                canvas.drawRect(x, y, x + stepX * sideRatio, y + stepY * sideRatio, paint)
+                            }
+                        } else {
+                            canvas.drawRect(x, y, x + targetW, y + targetH, paint)
                         }
                     }
-                    3 -> { // diagonal hatch, with stripe width set by coverage.
-                        val stripeWidth = stepX * ratio
-                        val period = max(stepX, stepY) * 2f
-                        val phase = ((x + y) % period + period) % period
-                        if (phase < stripeWidth * 2f) {
-                            canvas.drawRect(x, y, x + cell, y + cell, paint)
+                    3 -> { // Diagonal triangular mesh. Triangle area is exactly the requested fraction per tile.
+                        val path = android.graphics.Path()
+                        if (ratio <= 0.5f) {
+                            val legX = stepX * sqrt(2f * ratio)
+                            val legY = stepY * sqrt(2f * ratio)
+                            if (((row + col) and 1) == 0) {
+                                path.moveTo(x, y); path.lineTo(x + legX, y); path.lineTo(x, y + legY)
+                            } else {
+                                path.moveTo(x + stepX, y + stepY); path.lineTo(x + stepX - legX, y + stepY); path.lineTo(x + stepX, y + stepY - legY)
+                            }
+                            path.close()
+                            canvas.drawPath(path, paint)
+                        } else {
+                            canvas.drawRect(x, y, x + stepX, y + stepY, paint)
+                            val clearPaint = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
+                            val legX = stepX * sqrt(2f * (1f-ratio))
+                            val legY = stepY * sqrt(2f * (1f-ratio))
+                            if (((row + col) and 1) == 0) {
+                                path.moveTo(x, y); path.lineTo(x + legX, y); path.lineTo(x, y + legY)
+                            } else {
+                                path.moveTo(x + stepX, y + stepY); path.lineTo(x + stepX - legX, y + stepY); path.lineTo(x + stepX, y + stepY - legY)
+                            }
+                            path.close()
+                            canvas.drawPath(path, clearPaint)
                         }
                     }
-                    4 -> { // custom: cell size, block size and spacing are independently adjustable.
-                        val customSide = if (blockDp > 0) min(cell, blockDp * density) else side
-                        canvas.drawRect(x, y, x + customSide, y + customSide, paint)
-                    }
-                    else -> canvas.drawRect(x, y, x + side, y + side, paint)
+                    4 -> canvas.drawRect(x, y, x + customW, y + customH, paint)
+                    else -> canvas.drawRect(x, y, x + targetW, y + targetH, paint)
                 }
                 x += stepX
                 col++
