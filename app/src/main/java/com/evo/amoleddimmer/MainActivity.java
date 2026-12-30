@@ -1,157 +1,203 @@
-package com.evo.amoleddimmer;
+package com.evo.amoleddimmer
 
-import android.app.Activity;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Bundle;
-import android.provider.Settings;
-import android.graphics.Color;
-import android.view.Gravity;
-import android.widget.*;
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.widget.*
 
-public class MainActivity extends Activity {
-    private LinearLayout root;
-    private TextView status, brightnessValue;
-    private SeekBar brightnessSeek;
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
+class MainActivity : Activity() {
+    private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var status: TextView
+    private lateinit var toggle: Switch
+    private lateinit var coverageLabel: TextView
+    private lateinit var coverageSeek: SeekBar
+    private lateinit var preview: MeshView
+    private lateinit var accessibilityStatus: TextView
+    private val red = Color.rgb(255,48,48)
+    private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
 
-    @Override public void onCreate(Bundle b) {
-        super.onCreate(b);
-        getWindow().setStatusBarColor(Color.rgb(8,8,10));
-        getWindow().setNavigationBarColor(Color.rgb(8,8,10));
-        root = new LinearLayout(this);
-        root.setOrientation(1);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(24),dp(32),dp(24),dp(24));
-        root.setBackgroundColor(Color.rgb(8,8,10));
-
-        TextView brand = new TextView(this);
-        brand.setText("EVO  /  DISPLAY TOOLS");
-        brand.setTextColor(Color.rgb(255,65,75));
-        brand.setTextSize(12);
-        brand.setLetterSpacing(.12f);
-        root.addView(brand);
-
-        TextView title = new TextView(this);
-        title.setText("AMOLED\nPIXEL DIMMER");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(32);
-        title.setTypeface(null,1);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0,dp(20),0,dp(8));
-        root.addView(title);
-
-        TextView desc = new TextView(this);
-        desc.setText("Choose how you want to reduce your display output.");
-        desc.setTextColor(0xffa5a5ad);
-        desc.setTextSize(14);
-        desc.setGravity(Gravity.CENTER);
-        root.addView(desc);
-
-        status = new TextView(this);
-        status.setText("Choose a dimming mode below.");
-        status.setTextColor(0xffff737b);
-        status.setTextSize(13);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(0,dp(22),0,dp(12));
-        root.addView(status);
-
-        TextView mode1 = section("01  /  SYSTEM BRIGHTNESS");
-        root.addView(mode1);
-        TextView explanation1 = body("No overlay. Changes Android's system brightness for the whole phone.");
-        root.addView(explanation1);
-
-        brightnessValue = body("Brightness level");
-        brightnessValue.setPadding(0,dp(12),0,0);
-        root.addView(brightnessValue);
-        brightnessSeek = new SeekBar(this);
-        brightnessSeek.setMax(254);
-        int current = 128;
-        try { current = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS); } catch (Exception ignored) {}
-        brightnessSeek.setProgress(Math.max(0,current-1));
-        root.addView(brightnessSeek, params(42));
-        brightnessSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar b,int p,boolean user) {
-                brightnessValue.setText("BRIGHTNESS  •  " + (p+1) + " / 255");
-                if (user && Settings.System.canWrite(MainActivity.this)) applyBrightness(p+1);
-            }
-            public void onStartTrackingTouch(SeekBar b) {}
-            public void onStopTrackingTouch(SeekBar b) {}
-        });
-
-        Button brightnessPermission = button("ALLOW SYSTEM BRIGHTNESS CONTROL");
-        brightnessPermission.setOnClickListener(v -> {
-            if (!Settings.System.canWrite(this)) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:"+getPackageName()));
-                startActivity(i);
-            } else status.setText("System brightness permission is already granted.");
-        });
-        root.addView(brightnessPermission, params(50));
-
-        TextView mode2 = section("02  /  OLED BLACK PIXEL MESH");
-        mode2.setPadding(0,dp(24),0,dp(4));
-        root.addView(mode2);
-        root.addView(body("Draws a configurable black pixel pattern over apps. Requires Display over other apps permission."));
-
-        Button meshPermission = button("ALLOW DISPLAY OVER OTHER APPS");
-        meshPermission.setOnClickListener(v -> {
-            if (!Settings.canDrawOverlays(this)) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));
-                startActivity(i);
-            } else status.setText("Overlay permission is already granted.");
-        });
-        root.addView(meshPermission, params(50));
-
-        Button meshStart = button("ACTIVATE PIXEL MESH");
-        meshStart.setOnClickListener(v -> {
-            if (!Settings.canDrawOverlays(this)) {
-                status.setText("Allow Display over other apps first.");
-                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));
-                startActivity(i);
-                return;
-            }
-            startService(new Intent(this, DimmerService.class).setAction("START"));
-            status.setText("Pixel mesh active. Adjust coverage in its control panel.");
-        });
-        root.addView(meshStart, params(50));
-
-        Button stop = button("TURN OFF PIXEL MESH");
-        stop.setOnClickListener(v -> {
-            stopService(new Intent(this, DimmerService.class));
-            status.setText("Pixel mesh is off. System brightness remains unchanged.");
-        });
-        root.addView(stop, params(50));
-
-        TextView note = body("\nPERMISSIONS\nSystem brightness uses Android's Modify system settings permission. Pixel mesh uses Display over other apps. Accessibility permission is not required for either mode.");
-        note.setPadding(dp(4),dp(20),dp(4),0);
-        root.addView(note);
-        setContentView(root);
-        brightnessValue.setText("BRIGHTNESS  •  " + (brightnessSeek.getProgress()+1) + " / 255");
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = DimmerPrefs.prefs(this)
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        buildUi()
     }
 
-    private void applyBrightness(int value) {
-        try {
-            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, value);
-        } catch (Exception e) {
-            status.setText("Could not change brightness. Check permission.");
+    private fun buildUi() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(24), dp(18), dp(32))
+            setBackgroundColor(Color.BLACK)
         }
+        val scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(page) }
+        val logo = text("EVO  /  DISPLAY TECHNOLOGY", 12, red, true)
+        logo.letterSpacing = .12f
+        page.addView(logo)
+        page.addView(text("OLED\nDIMMER", 34, Color.WHITE, true).apply { setPadding(0,dp(12),0,dp(4)) })
+        page.addView(text("PURE-BLACK PIXEL MESH ENGINE", 11, 0xff929292, true))
+        status = text("Filter is off", 13, 0xffbbbbbb, false).apply { setPadding(0,dp(16),0,dp(10)) }
+        page.addView(status)
+
+        toggle = Switch(this).apply {
+            text = "  FILTER POWER"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            isChecked = DimmerPrefs.enabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(DimmerPrefs.ENABLED, checked).apply()
+                if (checked && !isAccessibilityEnabled()) {
+                    status.text = "Enable EVO OLED DIMMER in Accessibility settings, then return here."
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } else {
+                    OledAccessibilityService.instance?.refreshMesh()
+                    status.text = if (checked) "Black mesh enabled across supported apps." else "Filter is off."
+                }
+            }
+        }
+        page.addView(toggle)
+
+        section(page, "LIVE MESH PREVIEW")
+        preview = MeshView(this)
+        preview.configure(prefs)
+        page.addView(preview, LinearLayout.LayoutParams(-1, dp(118)).apply { topMargin=dp(8) })
+        section(page, "BLACK PIXEL COVERAGE")
+        coverageLabel = text("", 14, Color.WHITE, true)
+        page.addView(coverageLabel)
+        coverageSeek = SeekBar(this).apply {
+            max = 94
+            progress = prefs.getInt(DimmerPrefs.COVERAGE,50).coerceIn(1,95)-1
+            setOnSeekBarChangeListener(object: SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                    val value = p+1
+                    prefs.edit().putInt(DimmerPrefs.COVERAGE,value).apply()
+                    coverageLabel.text = "$value% target black coverage"
+                    updatePreview()
+                }
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) {}
+            })
+        }
+        page.addView(coverageSeek)
+        coverageLabel.text = "${coverageSeek.progress+1}% target black coverage"
+        val presetRow = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER; }
+        listOf(10,20,30,40,50,60,75,90).forEach { value ->
+            val b = Button(this).apply {
+                text = "$value"
+                textSize = 9f
+                setTextColor(Color.WHITE)
+                setPadding(0,0,0,0)
+                setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202020))
+                setOnClickListener { coverageSeek.progress=value-1 }
+            }
+            presetRow.addView(b, LinearLayout.LayoutParams(0,dp(40),1f).apply { setMargins(dp(1),dp(3),dp(1),dp(3)) })
+        }
+        page.addView(presetRow)
+
+        section(page, "DIMMING MODE")
+        addSpinner(page, "Mode", arrayOf("MODE A  •  BLACK MESH","MODE B  •  COMBINED MESH + DIM LAYER"), DimmerPrefs.MODE, 0)
+        section(page, "MESH PATTERN")
+        addSpinner(page, "Pattern", arrayOf("Square grid","Checkerboard","Fine pixel mesh","Diagonal mesh","Custom mesh"), DimmerPrefs.PATTERN, 0)
+        section(page, "PIXEL SHIFTING")
+        addSpinner(page, "Shift interval", arrayOf("Disabled","Every 30 seconds","Every 1 minute","Every 5 minutes","Every 10 minutes"), DimmerPrefs.SHIFT_INTERVAL, 0,
+            intArrayOf(0,30,60,300,600))
+        addSpinner(page, "Shift direction", arrayOf("Horizontal","Vertical","Diagonal"), DimmerPrefs.SHIFT_DIRECTION, 0)
+        addSeek(page,"Shift distance (dp)",1,20,DimmerPrefs.SHIFT_DISTANCE,2)
+        section(page, "ADVANCED MESH SETTINGS")
+        addSeek(page,"Cell size (dp)",2,40,DimmerPrefs.CELL,6)
+        addSeek(page,"Black element size (dp, 0 = auto)",0,40,DimmerPrefs.BLOCK,0)
+        addSeek(page,"Horizontal spacing (dp)",0,40,DimmerPrefs.HSPACE,0)
+        addSeek(page,"Vertical spacing (dp)",0,40,DimmerPrefs.VSPACE,0)
+        addSeek(page,"Combined dim layer opacity (%)",0,80,DimmerPrefs.COMBINED_ALPHA,18)
+
+        section(page, "ACCESSIBILITY & OVERLAY")
+        accessibilityStatus = text("", 13, 0xffcccccc, false)
+        page.addView(accessibilityStatus)
+        page.addView(button("OPEN ACCESSIBILITY SETTINGS") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        page.addView(text("This app uses Android's TYPE_ACCESSIBILITY_OVERLAY. A separate Display over other apps permission is not required. The overlay is non-touchable and does not read screen content.",12,0xff888888,false).apply { setPadding(0,dp(10),0,dp(10)) })
+        page.addView(button("TURN FILTER OFF") {
+            toggle.isChecked = false
+            prefs.edit().putBoolean(DimmerPrefs.ENABLED,false).apply()
+            OledAccessibilityService.instance?.refreshMesh()
+        })
+        page.addView(text("Pixel shifting distributes the mesh pattern; it cannot guarantee OLED burn-in prevention. Black coverage is geometric screen-area coverage, not direct control of physical OLED subpixels. Battery savings are not guaranteed.",11,0xff777777,false).apply { setPadding(0,dp(18),0,0) })
+        setContentView(scroll)
+        updateStatus()
     }
-    private TextView section(String s) {
-        TextView t = new TextView(this); t.setText(s); t.setTextColor(0xffff626c); t.setTextSize(13); t.setTypeface(null,1); t.setPadding(0,dp(14),0,dp(4)); return t;
+
+    private fun addSpinner(parent: LinearLayout, label: String, items: Array<String>, key: String, default: Int, values: IntArray? = null) {
+        parent.addView(text(label,12,0xffaaaaaa,false))
+        val spinner = Spinner(this)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, items)
+        val stored = prefs.getInt(key,default)
+        val selected = if (values == null) stored else values.indexOf(stored).let { if(it<0) 0 else it }
+        spinner.setSelection(selected.coerceIn(0,items.lastIndex))
+        spinner.onItemSelectedListener = object: android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, position: Int, id: Long) {
+                val value = values?.get(position) ?: position
+                prefs.edit().putInt(key,value).apply()
+                updatePreview()
+            }
+        }
+        parent.addView(spinner)
     }
-    private TextView body(String s) {
-        TextView t = new TextView(this); t.setText(s); t.setTextColor(0xffa5a5ad); t.setTextSize(12); return t;
+
+    private fun addSeek(parent: LinearLayout, label: String, min: Int, max: Int, key: String, default: Int) {
+        val title = text("",12,0xffcccccc,false)
+        parent.addView(title)
+        val seek = SeekBar(this).apply {
+            this.max = max-min
+            progress = (prefs.getInt(key,default)-min).coerceIn(0,max-min)
+            setOnSeekBarChangeListener(object: SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) {
+                    val v=p+min; title.text="$label  •  $v"
+                    prefs.edit().putInt(key,v).apply(); updatePreview()
+                }
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) {}
+            })
+        }
+        title.text="$label  •  ${seek.progress+min}"
+        parent.addView(seek)
     }
-    private Button button(String s) {
-        Button b=new Button(this); b.setText(s); b.setTextColor(Color.WHITE); b.setTextSize(11); b.setAllCaps(false);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202027)); return b;
+
+    private fun updatePreview() {
+        if (::preview.isInitialized) preview.configure(prefs)
+        OledAccessibilityService.instance?.refreshMesh()
     }
-    private LinearLayout.LayoutParams params(int h) {
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(h)); p.topMargin=dp(8); return p;
+    private fun updateStatus() {
+        if (::accessibilityStatus.isInitialized) {
+            accessibilityStatus.text = if (isAccessibilityEnabled()) "Accessibility service: ENABLED" else "Accessibility service: NOT ENABLED"
+            accessibilityStatus.setTextColor(if(isAccessibilityEnabled()) 0xff68d391 else 0xffff6666)
+        }
+        if (::status.isInitialized) status.text = if (DimmerPrefs.enabled(this)) "Filter requested • service status: ${if(isAccessibilityEnabled()) "ready" else "needs accessibility permission"}" else "Filter is off"
     }
-    @Override protected void onResume() {
-        super.onResume();
-        if (status != null && Settings.System.canWrite(this)) status.setText("System brightness permission granted.");
+    private fun isAccessibilityEnabled(): Boolean {
+        val expected = ComponentName(this,OledAccessibilityService::class.java).flattenToString()
+        val manager = getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager
+        return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { it.resolveInfo.serviceInfo.packageName == packageName && it.resolveInfo.serviceInfo.name == OledAccessibilityService::class.java.name } ||
+            Settings.Secure.getString(contentResolver,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains(expected) == true
     }
+    private fun section(parent: LinearLayout, label: String) {
+        parent.addView(text(label,12,red,true).apply { setPadding(0,dp(22),0,dp(8)) })
+    }
+    private fun text(value: String,size: Int,color: Int,bold: Boolean): TextView =
+        TextView(this).apply { text=value; textSize=size.toFloat(); setTextColor(color); if(bold) setTypeface(null,1) }
+    private fun button(label: String, action: () -> Unit) = Button(this).apply {
+        text=label; textSize=11f; setTextColor(Color.WHITE); setAllCaps(false)
+        backgroundTintList=android.content.res.ColorStateList.valueOf(0xff242424)
+        setOnClickListener { action() }
+    }
+    override fun onResume() { super.onResume(); if (::status.isInitialized) updateStatus() }
 }
