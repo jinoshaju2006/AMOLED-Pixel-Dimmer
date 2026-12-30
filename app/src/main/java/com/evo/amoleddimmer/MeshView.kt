@@ -24,7 +24,7 @@ class MeshView(context: Context) : View(context) {
     private var shiftX = 0f
     private var shiftY = 0f
     private var dimAlpha = 0
-    private val density get() = resources.displayMetrics.density
+    private val clearPaint = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }\n    private val density get() = resources.displayMetrics.density
 
     fun configure(prefs: android.content.SharedPreferences) {
         coverage = prefs.getInt(DimmerPrefs.COVERAGE, 50).coerceIn(1, 95)
@@ -54,7 +54,7 @@ class MeshView(context: Context) : View(context) {
         val ratio = coverage / 100f
         val targetW = stepX * sqrt(ratio)
         val targetH = stepY * sqrt(ratio)
-        val customW = if (blockDp > 0) min(stepX, blockDp * density) else targetW
+        val customW = if (blockDp > 0) max(stepX * ratio, min(stepX, blockDp * density)) else targetW
         val customH = if (blockDp > 0) min(stepY, (stepX * stepY * ratio / max(0.5f, customW))) else targetH
 
         var y = -stepY + shiftY
