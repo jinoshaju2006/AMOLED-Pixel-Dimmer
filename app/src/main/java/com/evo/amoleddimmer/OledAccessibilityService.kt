@@ -117,19 +117,23 @@ class OledAccessibilityService : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(channelId, "EVO OLED Dimmer", NotificationManager.IMPORTANCE_LOW))
         }
-        val stopIntent = Intent(this, MeshCommandReceiver::class.java).setAction(MeshCommandReceiver.ACTION_STOP)
-        val pending = android.app.PendingIntent.getBroadcast(
-            this, 11, stopIntent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
-                (if (Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0)
-        )
+        fun actionPending(action: String, requestCode: Int): android.app.PendingIntent {
+            val intent = Intent(this, MeshCommandReceiver::class.java).setAction(action)
+            return android.app.PendingIntent.getBroadcast(
+                this, requestCode, intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0)
+            )
+        }
         val active = meshView != null
         val notification: Notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("EVO OLED DIMMER")
-            .setContentText(if (active) "Black mesh filter is active" else "Accessibility service is ready")
+            .setContentText(if (active) "Black mesh filter is active • ${DimmerPrefs.prefs(this).getInt(DimmerPrefs.COVERAGE,50)}%" else "Accessibility service is ready")
             .setOngoing(active)
-            .addAction(android.R.drawable.ic_media_pause, "Stop filter", pending)
+            .addAction(android.R.drawable.ic_media_previous, "−5%", actionPending(MeshCommandReceiver.ACTION_DOWN, 12))
+            .addAction(android.R.drawable.ic_media_next, "+5%", actionPending(MeshCommandReceiver.ACTION_UP, 13))
+            .addAction(android.R.drawable.ic_media_pause, "Stop", actionPending(MeshCommandReceiver.ACTION_STOP, 11))
             .build()
         manager.notify(41, notification)
     }
