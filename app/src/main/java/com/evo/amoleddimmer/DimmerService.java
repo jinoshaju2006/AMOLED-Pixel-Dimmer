@@ -32,7 +32,7 @@ public class DimmerService extends Service {
         actions.setOnClickListener(v->{ if(actions.getText().toString().startsWith("HIDE")) { panel.setVisibility(View.GONE); Toast.makeText(this,"Dimmer running. Reopen app to manage.",Toast.LENGTH_SHORT).show(); } else stopSelf(); });
         panelParams=new WindowManager.LayoutParams(dp(220),-2,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
         panelParams.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL; panelParams.y=dp(70);
-        panel.setOnTouchListener(new View.OnTouchListener(){float sy,ty; public boolean onTouch(View v,android.view.MotionEvent e){ if(e.getAction()==0){sy=e.getRawY();ty=panelParams.y;return true;} if(e.getAction()==2){panelParams.y=(int)(ty+e.getRawY()-sy);wm.updateViewLayout(panel,panelParams);return true;} return true;}});
+        label.setOnTouchListener(new View.OnTouchListener(){float sy,ty; public boolean onTouch(View v,android.view.MotionEvent e){ if(e.getAction()==0){sy=e.getRawY();ty=panelParams.y;return true;} if(e.getAction()==2){panelParams.y=(int)(ty+e.getRawY()-sy);wm.updateViewLayout(panel,panelParams);return true;} return true;}});
         wm.addView(panel,panelParams);
     }
     @Override public int onStartCommand(Intent i,int flags,int id){return START_STICKY;}
