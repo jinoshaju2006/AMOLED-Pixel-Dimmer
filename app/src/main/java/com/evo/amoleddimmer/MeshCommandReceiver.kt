@@ -6,10 +6,18 @@ import android.content.Intent
 
 class MeshCommandReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == ACTION_STOP) {
-            DimmerPrefs.prefs(context).edit().putBoolean(DimmerPrefs.ENABLED, false).apply()
-            OledAccessibilityService.instance?.refreshMesh()
+        val prefs = DimmerPrefs.prefs(context)
+        when (intent?.action) {
+            ACTION_STOP -> prefs.edit().putBoolean(DimmerPrefs.ENABLED, false).apply()
+            ACTION_UP -> prefs.edit().putInt(DimmerPrefs.COVERAGE, (prefs.getInt(DimmerPrefs.COVERAGE, 50) + 5).coerceAtMost(95)).apply()
+            ACTION_DOWN -> prefs.edit().putInt(DimmerPrefs.COVERAGE, (prefs.getInt(DimmerPrefs.COVERAGE, 50) - 5).coerceAtLeast(1)).apply()
+            else -> return
         }
+        OledAccessibilityService.instance?.refreshMesh()
     }
-    companion object { const val ACTION_STOP = "com.evo.amoleddimmer.STOP_FILTER" }
+    companion object {
+        const val ACTION_STOP = "com.evo.amoleddimmer.STOP_FILTER"
+        const val ACTION_UP = "com.evo.amoleddimmer.COVERAGE_UP"
+        const val ACTION_DOWN = "com.evo.amoleddimmer.COVERAGE_DOWN"
+    }
 }
